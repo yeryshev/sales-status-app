@@ -1,3 +1,4 @@
+import asyncio
 import json
 import logging
 
@@ -33,17 +34,20 @@ class ConnectionManager:
             self.disconnect(websocket)
 
     async def broadcast(self, message: str):
-        disconnected = []
-        for connection in self.active_connections:
+        async def send_one(connection: WebSocket) -> WebSocket | None:
             try:
-                await connection.send_text(message)
+                await asyncio.wait_for(connection.send_text(message), timeout=2)
             except Exception as e:
                 logger.error(f"Error broadcasting message: {e}")
-                disconnected.append(connection)
+                return connection
+            return None
 
-        # Удаляем отключенные соединения
-        for connection in disconnected:
-            self.disconnect(connection)
+        results = await asyncio.gather(
+            *(send_one(connection) for connection in list(self.active_connections))
+        )
+        for connection in results:
+            if connection is not None:
+                self.disconnect(connection)
 
     async def handle_ping(self, websocket: WebSocket):
         """Обработка ping сообщения - отправляем pong в ответ"""

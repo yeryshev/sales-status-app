@@ -3,7 +3,7 @@ import logging
 from datetime import datetime
 
 import pytz
-from fastapi import APIRouter, Depends, Header, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -26,14 +26,29 @@ from app.schemas import (
 from app.tasks import offline_status_id
 from app.utils import (
     change_mango_status,
+    dump_user_update_message,
     get_new_mango_status_id,
     mango_statuses,
-    send_ws_after_user_update,
 )
 
 logger = logging.getLogger(__name__)
 
 users_router = APIRouter()
+
+
+async def require_mango_status(user: User, new_status_id: int) -> None:
+    """Keep the panel status unchanged until Mango accepts the same status."""
+    if user.status_id == new_status_id or user.mango_user_id is None:
+        return
+
+    result = await change_mango_status(user, get_new_mango_status_id(new_status_id))
+    if not result.ok:
+        logger.warning(
+            "Status change cancelled for user %s: %s", user.id, result.detail
+        )
+        raise HTTPException(status_code=503, detail=result.detail)
+
+
 telegram_router = APIRouter()
 fastapi_users_router = APIRouter()
 
@@ -77,6 +92,7 @@ async def check_user(
 )
 async def update_user_router(
     user_update: UserUpdate,
+    background_tasks: BackgroundTasks,
     deadline: str = datetime.now().strftime("%Y-%m-%dT%H:%M:%S"),
     session: AsyncSession = Depends(get_async_session),
     session_user: User = Depends(current_user),
@@ -102,10 +118,8 @@ async def update_user_router(
         user_update.status_id if user_update.status_id is not None else old_status_id
     )
 
-    mango_status_id = get_new_mango_status_id(new_status_id)
-
-    if old_status_id != new_status_id and user.mango_user_id is not None:
-        await change_mango_status(user, mango_status_id)
+    await session.commit()
+    await require_mango_status(user, new_status_id)
 
     updated_user = await UserRepository.update_user(
         user_update, session, user, deadline_dt
@@ -118,8 +132,10 @@ async def update_user_router(
     )
     result = await session.execute(query)
     updated_user = result.scalars().first()
+    if updated_user is None:
+        raise HTTPException(status_code=404, detail="User not found")
 
-    await send_ws_after_user_update(updated_user)
+    background_tasks.add_task(manager.broadcast, dump_user_update_message(updated_user))
 
     return updated_user
 
@@ -139,9 +155,24 @@ async def set_all_offline(session: AsyncSession = Depends(get_async_session)):
     users = result.scalars().all()
 
     current_time = datetime.utcnow()
+    await session.commit()
+    skipped = 0
 
     for user in users:
-        locked_user = await session.get(User, user.id, with_for_update=True)
+        if user.status_id == offline_status_id:
+            continue
+        if user.mango_user_id is not None:
+            mango_result = await change_mango_status(user, mango_statuses["offline"])
+            if not mango_result.ok:
+                logger.warning(
+                    "Skipped offline for user %s: %s", user.id, mango_result.detail
+                )
+                skipped += 1
+                continue
+
+        locked_user = await session.get(
+            User, user.id, with_for_update=True, populate_existing=True
+        )
         if locked_user is None or locked_user.status_id == offline_status_id:
             continue
 
@@ -154,9 +185,12 @@ async def set_all_offline(session: AsyncSession = Depends(get_async_session)):
             at_time=current_time,
         )
         locked_user.status_id = offline_status_id
-        await change_mango_status(locked_user, mango_statuses["offline"])
 
     await session.commit()
+    if skipped:
+        return Message(
+            message=f"Users set to offline. Mango kept the previous status for {skipped} users"
+        )
     return Message(message="All users set to offline")
 
 
@@ -188,6 +222,7 @@ async def get_first_name(
 @telegram_router.patch("/")
 async def update_telegram(
     request: UpdateTelegramRequest,
+    background_tasks: BackgroundTasks,
     deadline: str = datetime.now().strftime("%Y-%m-%dT%H:%M:%S"),
     session: AsyncSession = Depends(get_async_session),
 ):
@@ -218,10 +253,8 @@ async def update_telegram(
         user_update.status_id if user_update.status_id is not None else old_status_id
     )
 
-    mango_status_id = get_new_mango_status_id(new_status_id)
-
-    if old_status_id != new_status_id and db_user.mango_user_id is not None:
-        await change_mango_status(db_user, mango_status_id)
+    await session.commit()
+    await require_mango_status(db_user, new_status_id)
 
     updated_user = await UserRepository.update_user(
         user_update, session, db_user, deadline_dt
@@ -234,8 +267,10 @@ async def update_telegram(
     )
     result = await session.execute(query)
     updated_user = result.scalars().first()
+    if updated_user is None:
+        raise HTTPException(status_code=404, detail="User not found")
 
-    await send_ws_after_user_update(updated_user)
+    background_tasks.add_task(manager.broadcast, dump_user_update_message(updated_user))
 
     return updated_user
 

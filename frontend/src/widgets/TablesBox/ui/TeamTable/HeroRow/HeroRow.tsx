@@ -3,7 +3,7 @@ import TableCell from '@mui/material/TableCell';
 import TableRow from '@mui/material/TableRow';
 import { AdditionalUserData } from '@/entities/Team';
 import { User } from '@/entities/User';
-import { checkUser, updateUser, userActions } from '@/entities/User';
+import { UPDATE_USER_NO_RESPONSE, checkUser, updateUser, userActions } from '@/entities/User';
 import { useAppDispatch } from '@/shared/lib/hooks/useAppDispatch';
 import { logger } from '@/shared/lib/utils/logger';
 import { HeroRowCellsList } from './HeroRowCellsList';
@@ -43,13 +43,13 @@ export const HeroRow = memo((props: HeroRowProps) => {
         // Оптимистичное обновление UI
         dispatch(userActions.setUserData(dataToUpdate));
 
-        // Отправляем запрос на сервер
-        const { payload: updatedUser } = await dispatch(updateUser({ user: dataToUpdate }));
+        const result = await dispatch(updateUser({ user: dataToUpdate }));
 
-        if (!updatedUser) {
-          // Если запрос не удался, восстанавливаем предыдущее состояние
+        if (updateUser.rejected.match(result)) {
           dispatch(userActions.setUserData(teammate));
-          dispatch(checkUser());
+          if (result.payload === UPDATE_USER_NO_RESPONSE) {
+            dispatch(checkUser());
+          }
         }
       } catch (error) {
         // В случае ошибки восстанавливаем предыдущее состояние

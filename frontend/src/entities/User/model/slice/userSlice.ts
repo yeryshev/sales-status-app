@@ -25,7 +25,6 @@ export const userSlice = createSlice({
   extraReducers: (builder) => {
     builder
       .addCase(checkUser.pending, (state) => {
-        state.error = null;
         state.loading = true;
       })
       .addCase(checkUser.fulfilled, (state, action) => {
@@ -35,8 +34,10 @@ export const userSlice = createSlice({
         state.loading = false;
       })
       .addCase(checkUser.rejected, (state, action) => {
-        state.data = undefined;
-        state.error = action.error.message || 'Error';
+        if (action.payload === 'unauthorized') {
+          state.data = undefined;
+        }
+        state.mounted = true;
         state.loading = false;
       })
       .addCase(clearUser.pending, (state) => {
@@ -61,7 +62,7 @@ export const userSlice = createSlice({
         state.loading = false;
       })
       .addCase(updateUser.rejected, (state, action) => {
-        state.error = action.error.message || 'Error';
+        state.error = action.payload || action.error.message || 'Error';
         state.loading = false;
       });
   },

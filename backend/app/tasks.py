@@ -1,3 +1,4 @@
+import logging
 from datetime import datetime
 
 from sqlalchemy import select
@@ -13,6 +14,8 @@ from app.utils import (
     send_ws_with_all_users,
 )
 from app.workload_snapshot_service import snapshot_daily_user_workload
+
+logger = logging.getLogger(__name__)
 
 offline_status_id = app_statuses["offline"][0]
 
@@ -47,9 +50,26 @@ async def set_offline_users():
 
         offline_status_object = await session.get(Status, offline_status_id)
         current_time = datetime.utcnow()
+        await session.commit()
 
         for user in users:
-            locked_user = await session.get(User, user.id, with_for_update=True)
+            if user.status_id == offline_status_id:
+                continue
+            if user.mango_user_id is not None:
+                mango_result = await change_mango_status(
+                    user, mango_statuses["offline"]
+                )
+                if not mango_result.ok:
+                    logger.warning(
+                        "Skipped end-of-day offline for user %s: %s",
+                        user.id,
+                        mango_result.detail,
+                    )
+                    continue
+
+            locked_user = await session.get(
+                User, user.id, with_for_update=True, populate_existing=True
+            )
             if locked_user is None or locked_user.status_id == offline_status_id:
                 continue
 
@@ -63,7 +83,6 @@ async def set_offline_users():
             )
             locked_user.status_id = offline_status_id
             locked_user.status = offline_status_object
-            await change_mango_status(locked_user, mango_statuses["offline"])
 
         await session.commit()
         result = await session.execute(query)

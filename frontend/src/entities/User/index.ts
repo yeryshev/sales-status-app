@@ -7,4 +7,4 @@ export {
   getUserIsLoading,
   getUserIsManager,
 } from './model/selectors/userSelectors';
-export { checkUser, updateUser, clearUser } from './model/actions/userActions';
+export { checkUser, updateUser, clearUser, UPDATE_USER_NO_RESPONSE } from './model/actions/userActions';

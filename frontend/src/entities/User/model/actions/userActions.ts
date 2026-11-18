@@ -1,22 +1,43 @@
 import { createAsyncThunk } from '@reduxjs/toolkit';
 import { type User } from '../types/User';
 
-export const checkUser = createAsyncThunk('auth/checkUser', async () => {
+export const UPDATE_USER_NO_RESPONSE = 'NO_RESPONSE';
+
+const readErrorDetail = async (response: Response) => {
   try {
-    const response = await fetch(`${import.meta.env.VITE_BACKEND_URL}/users/me`, {
-      credentials: 'include',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-    });
-    if (response.ok) {
-      const user: User = await response.json();
-      return user;
+    const body: unknown = await response.json();
+    if (body && typeof body === 'object' && 'detail' in body && typeof body.detail === 'string') {
+      return body.detail;
     }
   } catch {
-    return undefined;
+    // The server sent a non-JSON error page.
   }
-});
+  return 'Не удалось изменить статус. Статус в панели не изменён.';
+};
+
+export const checkUser = createAsyncThunk<User, void, { rejectValue: 'unauthorized' | 'unavailable' }>(
+  'auth/checkUser',
+  async (_, { rejectWithValue }) => {
+    try {
+      const response = await fetch(`${import.meta.env.VITE_BACKEND_URL}/users/me`, {
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      });
+      if (response.ok) {
+        const user: User = await response.json();
+        return user;
+      }
+      if (response.status === 401) {
+        return rejectWithValue('unauthorized');
+      }
+      return rejectWithValue('unavailable');
+    } catch {
+      return rejectWithValue('unavailable');
+    }
+  },
+);
 
 export const clearUser = createAsyncThunk('auth/clearUser', async () => {
   try {
@@ -33,9 +54,9 @@ export const clearUser = createAsyncThunk('auth/clearUser', async () => {
   }
 });
 
-export const updateUser = createAsyncThunk(
+export const updateUser = createAsyncThunk<User, { user: User; deadline?: string }, { rejectValue: string }>(
   'user/updateUser',
-  async ({ user, deadline }: { user: User; deadline?: string }) => {
+  async ({ user, deadline }, { rejectWithValue }) => {
     const baseUrl = `${import.meta.env.VITE_BACKEND_URL}/users/me`;
     const url = deadline ? `${baseUrl}?deadline=${deadline}` : `${baseUrl}`;
 
@@ -51,13 +72,12 @@ export const updateUser = createAsyncThunk(
         }),
       });
       if (response.ok) {
-        const user: User = await response.json();
-        return user;
-      } else {
-        return null;
+        const updatedUser: User = await response.json();
+        return updatedUser;
       }
+      return rejectWithValue(await readErrorDetail(response));
     } catch {
-      return null;
+      return rejectWithValue(UPDATE_USER_NO_RESPONSE);
     }
   },
 );

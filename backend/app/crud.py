@@ -181,7 +181,12 @@ class UserRepository:
 
         for key, value in update_data.items():
             if key == "status_id":
-                locked_user = await session.get(User, user.id, with_for_update=True)
+                locked_user = await session.get(
+                    User,
+                    user.id,
+                    with_for_update=True,
+                    populate_existing=True,
+                )
                 if locked_user is None:
                     raise ValueError(f"User {user.id} not found")
                 user = locked_user
