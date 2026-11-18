@@ -1,6 +1,8 @@
 services:
   nginx-proxy:
-    image: nginxproxy/nginx-proxy
+    # Build wrapper (nginx-proxy/Dockerfile) for ca-certificates / brotli upgrades
+    build: ./nginx-proxy
+    image: sales-status-app-nginx-proxy
     container_name: nginx-proxy
     restart: always
     ports:
@@ -13,7 +15,9 @@ services:
       - corporate_network
 
   lego-acme:
-    image: eryshev/lego-cron-wrapper
+    # Build wrapper (lego-acme/Dockerfile) for ca-certificates / brotli / remove unused git
+    build: ./lego-acme
+    image: sales-status-app-lego-acme
     container_name: lego-acme
     restart: always
     entrypoint: ["/entrypoint-wrapper.sh"]
@@ -27,6 +31,8 @@ services:
       - SELECTELV2_PASSWORD=fill
       - SELECTELV2_ACCOUNT_ID=fill
       - SELECTELV2_PROJECT_ID=fill
+      # Interim until host kernel has CVE-2026-98432 fix loaded
+      - GODEBUG=multipathtcp=0
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
       - certs:/app/certificates
