@@ -25,6 +25,8 @@ class Settings(BaseSettings):
     EXTERNAL_TEAM_DATA_URL: HttpUrl | None = (
         None  # GET endpoint with team workload counters
     )
+    OUTBOUND_DATA_URL: HttpUrl | None = None  # GET list of outbound sales managers
+    OUTBOUND_DATA_SECRET: str | None = None  # HS256 JWT secret for outbound data API
 
     ENVIRONMENT: Literal["local", "staging", "production"] = "local"
 

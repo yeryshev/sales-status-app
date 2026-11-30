@@ -2,6 +2,7 @@ from fastapi import APIRouter
 
 from app.api.routes import (
     auth,
+    outbound,
     sso,
     status_analytics,
     statuses,
@@ -19,6 +20,11 @@ api_router.include_router(
     users.fastapi_users_router, prefix="/fastapi-users", tags=["fastapi-users"]
 )
 api_router.include_router(statuses.router, prefix="/status", tags=["statuses"])
+api_router.include_router(
+    outbound.router,
+    prefix="/outbound",
+    tags=["outbound"],
+)
 api_router.include_router(
     status_analytics.router,
     prefix="/admin/status-analytics",

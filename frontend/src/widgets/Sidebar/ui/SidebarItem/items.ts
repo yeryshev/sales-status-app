@@ -4,6 +4,7 @@ import AccountBoxIcon from '@mui/icons-material/AccountBox';
 import AttachMoneyIcon from '@mui/icons-material/AttachMoney';
 import PaymentsIcon from '@mui/icons-material/Payments';
 import SupportIcon from '@mui/icons-material/Support';
+import PhoneForwardedIcon from '@mui/icons-material/PhoneForwarded';
 import TelegramIcon from '@mui/icons-material/Telegram';
 import AnalyticsIcon from '@mui/icons-material/Analytics';
 
@@ -30,6 +31,11 @@ export const SidebarItemsList: Array<SidebarItemType> = [
     path: RoutePath.customerCare,
     text: 'Customer Care',
     Icon: SupportIcon,
+  },
+  {
+    path: RoutePath.outbound,
+    text: 'Исходящие',
+    Icon: PhoneForwardedIcon,
   },
   {
     path: RoutePath.telegramChats,

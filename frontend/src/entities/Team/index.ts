@@ -11,11 +11,14 @@ export {
   getInboundTeamList,
   getTeamIsLoading,
   getCustomerCareTeamList,
+  getOutboundTeamList,
 } from './model/selectors/teamSelectors';
 
 export { fetchTeamList } from './model/services/fetchTeamList/fetchTeamList';
 
 export { useGetAdditionalTeamData } from './api/teamInfoApi';
+export { useGetOutboundManagersDataQuery } from './api/outboundDataApi';
+export type { OutboundManagerData } from './model/types/outboundManager';
 
 export { useGetMonthlyReportQuery } from './api/monthlyReportApi';
 export { useGetMoneyReportQuery } from './api/moneyReportApi';

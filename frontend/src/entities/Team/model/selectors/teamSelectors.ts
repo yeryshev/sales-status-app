@@ -23,3 +23,7 @@ export const getAccountManagerTeamList = createSelector(getTeamList, (teamList) 
 export const getCustomerCareTeamList = createSelector(getTeamList, (teamList) => {
   return teamList.filter((user) => user.isCcManager);
 });
+
+export const getOutboundTeamList = createSelector(getTeamList, (teamList) => {
+  return teamList.filter((user) => user.isOutboundManager);
+});

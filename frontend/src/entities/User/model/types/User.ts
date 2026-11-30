@@ -23,6 +23,7 @@ export interface User {
   isManager: boolean;
   isAccountManager: boolean;
   isCcManager: boolean;
+  isOutboundManager: boolean;
   statusId: number;
   isActive: boolean;
   isSuperuser: boolean;

@@ -17,4 +17,7 @@ export { ExpandRow } from './ui/TeamTable/RowCells/ExpandRow';
 export type { TeamRowProps } from './ui/TeamTable/TeamRow/TeamRow';
 export { StatusCell } from './ui/TeamTable/RowCells/StatusCell';
 export { ArrowDownCell } from './ui/TeamTable/RowCells/ArrowDownCell';
+export { LeadsCell } from './ui/TeamTable/RowCells/LeadsCell';
+export { TasksCell } from './ui/TeamTable/RowCells/TasksCell';
+export { TicketsCell } from './ui/TeamTable/RowCells/TicketsCell';
 export type { HeroRowProps } from './ui/TeamTable/HeroRow/HeroRow';
