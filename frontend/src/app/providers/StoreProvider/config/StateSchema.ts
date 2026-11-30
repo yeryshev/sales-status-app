@@ -1,5 +1,5 @@
 import { StatusSchema } from '@/entities/Status';
-import { TeamTableSchema } from 'src/entities/Team';
+import { TeamTableSchema } from '@/entities/Team';
 import { UserSchema } from '@/entities/User';
 import { LoginSchema } from '@/features/AuthByEmail';
 import { EnhancedStore, Reducer, ReducersMapObject } from '@reduxjs/toolkit';

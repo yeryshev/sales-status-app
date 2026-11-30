@@ -3,7 +3,7 @@ import Grid from '@mui/material/Grid';
 import { Layout } from '@/widgets/Layout';
 import { memo } from 'react';
 import { PageWrapper } from '@/shared/ui/PageWrapper';
-import { ChatsTable } from 'src/widgets/ChatsTable';
+import { ChatsTable } from '@/widgets/ChatsTable';
 import { Helmet } from 'react-helmet';
 
 const TelegramChatsPage = memo(() => {
