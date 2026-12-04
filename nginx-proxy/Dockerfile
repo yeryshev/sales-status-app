@@ -1,4 +1,6 @@
-FROM nginxproxy/nginx-proxy:latest
+# nginxproxy/nginx-proxy 1.11.8 ships nginx 1.31.10
+# (fixes nginx2root / Nov 2026 advisories: CVE-2026-123007, CVE-2026-123633, etc.)
+FROM nginxproxy/nginx-proxy:1.11.8
 
 # CVE-2026-111497 (Brotli) + CVE-2026-111943 (eMudhra trust store)
 USER root

@@ -7,7 +7,8 @@ RUN npm ci
 ADD . .
 RUN npm run build
 
-FROM nginx:alpine
+# Pin nginx >= 1.31.9 for nginx2root / Nov 2026 advisories (CVE-2026-123007, etc.)
+FROM nginx:1.31.10-alpine
 # Refresh Alpine packages for ca-certificates / brotli in runtime image
 RUN apk update && apk upgrade --no-cache ca-certificates brotli-libs \
     && update-ca-certificates
