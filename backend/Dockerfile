@@ -1,17 +1,18 @@
-FROM python:3.12.4
+# Slim base: no ImageMagick/Ghostscript (CVE-2026-125396 Upload2Shell) and no Git (CVE-2026-111760)
+FROM python:3.12.16-slim-bookworm
 
 WORKDIR /app/
 
 # CVE-2026-111497 (Brotli) + CVE-2026-111943 (eMudhra system trust store)
 RUN apt-get update \
+    && apt-get upgrade -y \
     && apt-get install -y --no-install-recommends ca-certificates \
-    && apt-get install -y --only-upgrade libbrotli1 ca-certificates \
     && update-ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 
-RUN curl -sSL https://install.python-poetry.org | POETRY_HOME=/opt/poetry python && \
-    cd /usr/local/bin && \
-    ln -s /opt/poetry/bin/poetry && \
+RUN python -m venv /opt/poetry && \
+    /opt/poetry/bin/pip install --no-cache-dir poetry && \
+    ln -s /opt/poetry/bin/poetry /usr/local/bin/poetry && \
     poetry config virtualenvs.create false
 
 COPY ./pyproject.toml ./poetry.lock* /app/
@@ -28,11 +29,5 @@ COPY ./alembic.ini /app/
 COPY ./app /app/app
 
 RUN alembic upgrade head
-
-# CVE-2026-111760 (+ related): runtime does not need Git — remove after build steps
-RUN apt-get update \
-    && apt-get purge -y git git-man \
-    && apt-get autoremove -y \
-    && rm -rf /var/lib/apt/lists/*
 
 EXPOSE 8000

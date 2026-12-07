@@ -5,6 +5,8 @@ services:
     image: sales-status-app-nginx-proxy
     container_name: nginx-proxy
     restart: always
+    sysctls:
+      - net.mptcp.enabled=0
     ports:
       - '80:80'
       - '443:443'
@@ -20,6 +22,8 @@ services:
     image: sales-status-app-lego-acme
     container_name: lego-acme
     restart: always
+    sysctls:
+      - net.mptcp.enabled=0
     entrypoint: ["/entrypoint-wrapper.sh"]
     command: >
       --accept-tos --email=user@gmail.com --dns selectelv2
@@ -45,6 +49,8 @@ services:
     build: ./frontend
     container_name: frontend
     restart: always
+    sysctls:
+      - net.mptcp.enabled=0
     environment:
       - VIRTUAL_HOST=staging.status.sales.company.org
     depends_on:
@@ -57,6 +63,8 @@ services:
     build: ./referral
     container_name: referral
     restart: always
+    sysctls:
+      - net.mptcp.enabled=0
     environment:
       - VIRTUAL_HOST=staging.ref.sales.company.org
     depends_on:
@@ -68,6 +76,8 @@ services:
     build: ./backend
     container_name: backend
     restart: always
+    sysctls:
+      - net.mptcp.enabled=0
     command: gunicorn app.main:app --workers 1 --worker-class uvicorn.workers.UvicornWorker --bind=0.0.0.0:8000 --timeout 60
     ports:
       - '8000:8000'
