@@ -84,5 +84,8 @@
     "vite": "^7.1.12",
     "vite-tsconfig-paths": "^4.3.2",
     "vitest": "^4.0.6"
+  },
+  "overrides": {
+    "cross-spawn": "^7.1.0"
   }
 }
